@@ -18,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogPortal,
 } from "@/components/ui/dialog";
 import Loader from "@/components/loader/loader";
 import { CKEditor } from "ckeditor4-react";
@@ -258,9 +259,52 @@ const BlogModal = ({ setOpenModal, blogId, blogItem, refetch }) => {
     }
   };
 
+  const isCkeTarget = (event) => {
+    const targets = [event?.target, event?.detail?.originalEvent?.target];
+    const hitCke = targets.some(
+      (target) =>
+        target instanceof Element &&
+        Boolean(
+          target.closest(
+            ".cke_dialog_container, .cke_dialog_background_cover, .cke_dialog, .cke_panel, .cke_combopanel, .cke_menu_panel, [class*='cke_']"
+          )
+        )
+    );
+    if (hitCke) return true;
+
+    return Array.from(
+      document.querySelectorAll(
+        ".cke_dialog_container, .cke_panel, .cke_combopanel, .cke_menu_panel"
+      )
+    ).some((el) => {
+      const style = getComputedStyle(el);
+      return style.display !== "none" && style.visibility !== "hidden";
+    });
+  };
+
   return (
-    <Dialog open={true} onOpenChange={(open) => !open && setOpenModal(false)}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-6 sm:rounded-xl">
+    <Dialog open={true} modal={false} onOpenChange={(open) => !open && setOpenModal(false)}>
+      <DialogPortal>
+        <div
+          className="fixed inset-0 z-50 bg-black/60 animate-in fade-in-0"
+          aria-hidden="true"
+        />
+      </DialogPortal>
+      <DialogContent
+        className="max-w-4xl max-h-[90vh] overflow-y-auto p-6 sm:rounded-xl"
+        onPointerDownOutside={(e) => {
+          if (isCkeTarget(e)) e.preventDefault();
+        }}
+        onFocusOutside={(e) => {
+          if (isCkeTarget(e)) e.preventDefault();
+        }}
+        onInteractOutside={(e) => {
+          if (isCkeTarget(e)) e.preventDefault();
+        }}
+        onEscapeKeyDown={(e) => {
+          if (isCkeTarget(e)) e.preventDefault();
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="text-xl font-bold tracking-tight text-foreground">
             {isEditMode ? "Edit Blog Article" : "Create Blog Article"}
@@ -351,6 +395,14 @@ const BlogModal = ({ setOpenModal, blogId, blogItem, refetch }) => {
                   data={formData.blog_description}
                   onInstanceReady={(evt) => {
                     editorInstanceRef.current = evt.editor;
+                    evt.editor.on("dialogHide", () => {
+                      const updatedData = evt.editor.getData();
+                      setFormData((prev) =>
+                        prev.blog_description === updatedData
+                          ? prev
+                          : { ...prev, blog_description: updatedData }
+                      );
+                    });
                     const desc =
                       formData.blog_description ||
                       blogData?.data?.data?.blog_description ||
