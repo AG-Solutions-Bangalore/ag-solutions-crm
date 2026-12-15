@@ -146,3 +146,13 @@ svg:focus {
   display: none !important;
 }
 
+/* CKEditor 4 Dialogs & Panels Fix for Radix Dialogs */
+.cke_dialog_container,
+.cke_dialog_background_cover,
+.cke_dialog,
+.cke_panel,
+.cke_combopanel,
+.cke_menu_panel {
+  pointer-events: auto !important;
+}
+
